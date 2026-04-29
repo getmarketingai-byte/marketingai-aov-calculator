@@ -871,21 +871,31 @@
     var consent = document.getElementById('consentCheck').checked;
     if (!email || !consent) return;
 
-    var url = 'https://assets.mailerlite.com/jsonp/2282416/forms/185339817098216933/subscribe';
-    var params = new URLSearchParams({ 'fields[email]': email, 'ml-submit': '1', anticsrf: 'true' });
+    var ENDPOINT = 'https://assets.mailerlite.com/jsonp/2282416/forms/185339817098216933/subscribe';
+    var cb = 'mlcb_' + Date.now();
 
-    fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: params.toString(),
-      mode: 'no-cors'
-    }).then(function() {
+    window[cb] = function(resp) {
+      delete window[cb];
       document.getElementById('optinForm').style.display = 'none';
       document.getElementById('optinSuccess').style.display = 'block';
-    }).catch(function() {
+    };
+
+    var script = document.createElement('script');
+    script.src = ENDPOINT + '?callback=' + cb + '&fields[email]=' + encodeURIComponent(email) + '&ml-submit=1';
+    script.onerror = function() {
+      delete window[cb];
       document.getElementById('optinForm').style.display = 'none';
       document.getElementById('optinSuccess').style.display = 'block';
-    });
+    };
+    document.head.appendChild(script);
+
+    setTimeout(function() {
+      if (window[cb]) {
+        delete window[cb];
+        document.getElementById('optinForm').style.display = 'none';
+        document.getElementById('optinSuccess').style.display = 'block';
+      }
+    }, 8000);
   }
 </script>
 
